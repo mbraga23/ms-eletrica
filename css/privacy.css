@@ -1,0 +1,38 @@
+.ms-privacy-panel {
+  box-sizing: border-box;
+  width: min(54rem, calc(100% - 2rem));
+  margin: 1rem auto;
+  padding: 1rem;
+  background: #eaf4fb;
+  border: 1px solid #c5d7e5;
+  border-radius: .75rem;
+  color: #151d27;
+  text-align: left;
+}
+.ms-privacy-panel[hidden] { display: none; }
+.ms-privacy-panel p { margin: 0 0 .5rem; }
+.ms-privacy-panel label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.ms-privacy-panel input { flex: 0 0 auto; }
+.ms-privacy-panel button, .ms-privacy-settings {
+  min-height: 44px;
+  padding: .35rem .75rem;
+  border: 1px solid #315874;
+  border-radius: .4rem;
+  background: #fff;
+  color: #173a54;
+  font: inherit;
+  cursor: pointer;
+}
+.ms-privacy-panel button { margin: .35rem .5rem 0 0; }
+.ms-privacy-panel :focus-visible, .ms-privacy-shortcuts :focus-visible { outline: 2px solid #174e7b; outline-offset: 2px; }
+.ms-privacy-shortcuts {
+  box-sizing: border-box;
+  width: min(54rem, calc(100% - 2rem));
+  margin: 1rem auto;
+  padding-right: 4rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+.ms-privacy-shortcuts a { text-decoration: underline; }
