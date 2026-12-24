@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS wallbox_leads (
   distance TEXT CHECK(distance IS NULL OR distance IN ('ate_5m', '5_a_10m', '10_a_20m', 'mais_20m', 'nao_sei')),
   source_page TEXT NOT NULL,
   referrer_origin TEXT,
+  landing_page TEXT,
+  entry_referrer_origin TEXT,
   utm_json TEXT NOT NULL,
   click_ids_json TEXT NOT NULL,
   payload_hash TEXT NOT NULL

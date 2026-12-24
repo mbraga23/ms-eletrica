@@ -1,5 +1,7 @@
 # Solicitações de orçamento de Wallbox
 
+> Correção local de 22/11/2026: consultar `ATRIBUICAO-LEADS.md` e `NOTIFICACOES-RECUPERACAO.md`. Migrações e configuração não foram aplicadas em produção.
+
 O formulário envia dados a uma Pages Function; a resposta de sucesso só é enviada após a inserção no banco D1. A confirmação do formulário não depende do WhatsApp. O banco fica na conta Cloudflare da MS Elétrica e não no GitHub, Analytics ou Google Ads.
 
 ## Configuração obrigatória
@@ -41,7 +43,7 @@ O formulário envia **opcionalmente** um aviso de novo pedido por Resend somente
 
 Depois, faça **novo deploy**, pois as alterações de variáveis exigem republicação. Em preview, **não** compartilhe a chave de produção: use chave e destinatário de teste separados ou deixe o envio desabilitado. Não compartilhe dados pessoais de clientes em logs. As notificações são disparadas via `context.waitUntil()` apenas para novas inserções (nunca em solicitações repetidas). O Resend recebe uma `Idempotency-Key` por pedido.
 
-O cliente recebe confirmação somente após o banco salvar os dados, independentemente do resultado do Resend. Falhas no e-mail geram apenas o log genérico `wallbox_notification_failed` (sem dados do cliente). **Não há reenvio automático em caso de falha**: verificar a aba Logs do Resend e o D1 para pedidos que possam não ter sido avisados. Não considerar alerta ativo até executar um envio real em produção e recebê-lo na caixa de entrada.
+O cliente recebe confirmação somente após o banco salvar os dados, independentemente do resultado do Resend. Falhas no e-mail geram apenas o log genérico `wallbox_notification_failed` (sem dados do cliente). **No modo legado (WALLBOX_OUTBOX_ENABLED ausente/falso), não há reenvio automático em caso de falha**: verificar a aba Logs do Resend e o D1 para pedidos que possam não ter sido avisados. Validar primeiro em ambiente isolado. Em produção, conciliar o próximo pedido real; um envio artificial exige autorização específica.
 
 ## Testes locais
 

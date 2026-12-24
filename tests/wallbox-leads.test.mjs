@@ -7,7 +7,7 @@ import { onRequestGet } from '../functions/api/wallbox-leads/config.js';
 
 let db, env, previousFetch, verdict;
 const origin = 'https://mseletricaetech.com.br';
-const sample = () => ({ submission_id: crypto.randomUUID(), name: 'Pessoa Teste', city: '  Lagoa   Santa  ', phone: '(31) 98257-3307', vehicle: 'BYD', property: 'casa', distance: 'nao_sei', page: `${origin}/wallbox/`, referrer_origin: 'https://www.google.com', utm: { utm_source: 'google', utm_campaign: 'wallbox' }, click_ids: { gclid: 'test-click-id' }, turnstile_token: 'test-token' });
+const sample = () => ({ submission_id: crypto.randomUUID(), attribution_consent:true, name: 'Pessoa Teste', city: '  Lagoa   Santa  ', phone: '(31) 98257-3307', vehicle: 'BYD', property: 'casa', distance: 'nao_sei', page: `${origin}/wallbox/`, referrer_origin: 'https://www.google.com', utm: { utm_source: 'google', utm_campaign: 'wallbox' }, click_ids: { gclid: 'test-click-id' }, turnstile_token: 'test-token' });
 function wrap(sqlite) {
   return { prepare(sql) { let values; return { bind(...args) { values = args; return this; }, async first() { return sqlite.prepare(sql).get(...values) || null; }, async run() { return sqlite.prepare(sql).run(...values); } }; } };
 }
@@ -20,7 +20,7 @@ async function send(data, opts={}) {
 beforeEach(() => {
   db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../db/wallbox-leads.sql', import.meta.url), 'utf8'));
-  env = { WALLBOX_LEADS_DB: wrap(db), TURNSTILE_SECRET_KEY: 'dummy', TURNSTILE_SITE_KEY: 'dummy', RATE_LIMIT_SECRET: 'a-test-secret-long-enough-for-local-test-only' };
+  env = { WALLBOX_ATTRIBUTION_ENABLED:'true', WALLBOX_LEADS_DB: wrap(db), TURNSTILE_SECRET_KEY: 'dummy', TURNSTILE_SITE_KEY: 'dummy', RATE_LIMIT_SECRET: 'a-test-secret-long-enough-for-local-test-only' };
   verdict = { success: true, hostname: 'mseletricaetech.com.br', action: 'wallbox_lead' };
   previousFetch = globalThis.fetch;
   globalThis.fetch = async () => Response.json(verdict);

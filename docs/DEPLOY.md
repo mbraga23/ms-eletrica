@@ -1,12 +1,24 @@
 # Publicação do site — MS Elétrica & Tech
 
-## Atualização em 24/12/2026
+## Situação em 24/12/2026 (vale sobre os trechos mais antigos)
 
-- De 22/11 a 23/12, a produção foi publicada direto no Cloudflare Pages, sem passar pelo GitHub. A publicação automática da `main` em produção está **desligada**; branches ainda geram prévia.
-- Os arquivos públicos da implantação `741b9f28` (23/12) foram recuperados para este repositório e conferidos por hash.
-- **Pendente antes de publicar a partir daqui:** as funções em `functions/` são de 12/11. A versão em produção também registra o rótulo de campanha (`campaign_code`, variável `WALLBOX_CAMPAIGN_LABEL_ENABLED`), e esse código ainda não foi localizado. Publicar com as funções deste repositório remove esse registro. Testar o envio do formulário antes de qualquer publicação.
+- A publicação automática da `main` em produção está **desligada** no Cloudflare Pages. Desde 22/11 a produção é publicada por upload direto.
+- No ar: implantação `741b9f28`, de 23/12, commit local `7479e63`. Este branch contém o mesmo código, inclusive as funções do formulário. Os relatórios internos da raiz ficaram de fora, porque o repositório é público.
+- Publicar somente com autorização do Marcelo, depois da prévia. Usar `node scripts/build-pages.mjs` e enviar apenas `dist/` com as funções.
 
-## Estado registrado em 28/10/2026
+## Configuração preparada na branch de correção
+
+Para publicar esta branch, o Pages precisa usar o comando de build
+`node scripts/build-pages.mjs` e a saída `dist`, com a raiz do projeto no
+repositório. O script inclui apenas arquivos públicos. A pasta
+`functions/` permanece na raiz e é compilada à parte. Execute o build em
+um checkout sem `dist` preexistente.
+
+As configurações históricas abaixo descrevem o deploy anterior. O plano
+de mudança, a homologação e o rollback estão no relatório na raiz do
+repositório.
+
+## Estado em 28/10/2026
 
 O site oficial está em **Cloudflare Pages**, no projeto `ms-eletrica`. O endereço temporário é <https://ms-eletrica.pages.dev>. O GitHub continua armazenando o código em `mbraga23/ms-eletrica`; os deploys automáticos da branch `main` estão habilitados.
 

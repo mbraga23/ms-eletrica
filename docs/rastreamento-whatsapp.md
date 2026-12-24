@@ -56,3 +56,11 @@ Não enviar nomes, telefones, mensagens do WhatsApp ou outros dados pessoais nes
 - Consultar importações do GA4 e metas de campanha em leitura antes de propor qualquer alteração de otimização ou contagem.
 
 Esta mudança deve ser revisada antes de entrar na branch de publicação. Não inclui alterações de campanhas, metas, faturamento, importações, definições personalizadas do GA4 ou deploy.
+
+## Funil comercial e cartão digital — 22/11/2026
+
+Separar cinco estados: (1) clique no WhatsApp, (2) mensagem recebida, (3) contato qualificado, (4) orçamento enviado, (5) serviço fechado. Os eventos atuais comprovam somente o primeiro. Formulário aceito pelo D1 é outro canal de entrada; não comprova os estados seguintes.
+
+Os 34 links instrumentados continuam com os mesmos eventos e label Ads. O cartão digital tem um link correto, sem listener de tracking. Nesta fase foi preservado assim: acrescentar uma conversão principal a essa página alteraria a interpretação do funil. Proposta para aprovação: usar um evento de interação GA4 específico para o cartão (cta_id=cartao_whatsapp), condicionado ao consentimento aplicável, sem importar nova conversão Ads. Antes de ativar, testar um listener por clique, ícone interno, teclado, cliques repetidos, consentimento negado e ausência de conversão nativa nova.
+
+Proposta opcional de correlação: referência aleatória não sensível no texto pré-preenchido, vinculada ao pedido/visita autorizada e com validade limitada. Só marcar mensagem recebida quando a referência aparecer no atendimento real. O visitante pode apagar o texto. Essa referência não foi acrescentada aos links e nenhuma API WhatsApp foi instalada. Testes futuros: referência não contém PII/UTM/click ID, exclusão do texto não bloqueia conversa, clique sem envio não registra recebimento e mensagem repetida não cria dois contatos qualificados.

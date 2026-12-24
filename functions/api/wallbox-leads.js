@@ -1,5 +1,7 @@
+import { outboxEnabled, queueStatement, processNotification } from '../lib/notification-outbox.js';
 import { notifyWallboxLead } from './wallbox-leads/notify.js';
 import { notifyWallboxTelegram } from './wallbox-leads/telegram.js';
+import { wallboxCampaignLabel } from '../../js/wallbox-campaign-label.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const MAX_BODY = 8192;
@@ -7,6 +9,7 @@ const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT = 10;
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 const CLICK_KEYS = ['gclid', 'gbraid', 'wbraid'];
+const ENTRY_PATHS = new Set(['/', '/wallbox/', '/iluminacao/', '/automacao/', '/cftv/', '/contato/', '/cartao/']);
 const PROPERTIES = new Set(['', 'casa', 'apartamento']);
 const DISTANCES = new Set(['', 'ate_5m', '5_a_10m', '10_a_20m', 'mais_20m', 'nao_sei']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -27,20 +30,46 @@ function text(value, limit, required = false) {
   return s;
 }
 
-function attribution(value, keys, max) {
+function attribution(value, keys, max, legacy = false) {
   if (value == null) return {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid');
   const result = {};
   for (const key of keys) {
     const v = value[key];
-    // Discard untrusted attribution containing free text, URLs, email or oversized values;
-    // untrusted advertising parameters must never block an otherwise valid lead.
-    if (typeof v === 'string' && v.length <= max && /^[\p{L}\p{N}_.~+=-]+$/u.test(v)) result[key] = v;
+    // Discard unsafe attribution without blocking an otherwise valid lead.
+    // Campaign names may contain spaces and vertical bars; IDs remain restricted.
+    if (typeof v !== 'string' || !v || v.length > max) continue;
+    // Reprodução exata do filtro antigo apenas para conferir hashes de retries.
+    // Estes valores legados nunca são gravados como nova atribuição.
+    if (legacy) { if (/^[\p{L}\p{N}_.~+=-]+$/u.test(v)) result[key] = v; continue; }
+    const campaignText = !legacy && keys === UTM_KEYS;
+    const allowed = campaignText ? /^[\p{L}\p{N}_.~+=|(),: -]+$/u : /^[\p{L}\p{N}_.~+=-]+$/u;
+    // Avoid obvious phone numbers in a field that should contain only campaign data.
+    if (allowed.test(v) && !(campaignText && /(?:https?:|www\.)/i.test(v)) && !(campaignText && /(?:^|[^\d])(?:\+?55[ .()-]*)?(?:\(?\d{2}\)?[ .()-]*)?\d{4,5}[ .()-]*\d{4}(?:$|[^\d])/.test(v)) && !(keys === CLICK_KEYS && /^\d{10,15}$/.test(v))) result[key] = v;
   }
   return result;
 }
 
-function parseInput(body, origin) {
+// Landing URLs are limited to known site paths: paths, query strings and fragments
+// supplied by a visitor must not leak arbitrary personal data into storage or mail.
+function safeLanding(value, origin) {
+  if (typeof value !== 'string' || !value || value.length > 300) return '';
+  try {
+    const u = new URL(value);
+    return u.origin === origin && !u.username && !u.password && !u.search && !u.hash && ENTRY_PATHS.has(u.pathname) ? u.origin + u.pathname : '';
+  } catch { return ''; }
+}
+
+function safeReferrer(value) {
+  if (typeof value !== 'string' || !value || value.length > 255) return '';
+  try {
+    const u = new URL(value);
+    if (!['http:', 'https:'].includes(u.protocol) || u.origin !== value || u.username || u.password || !u.hostname.includes('.') || /^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) return '';
+    return u.origin;
+  } catch { return ''; }
+}
+
+function parseInput(body, origin, env) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('invalid');
   const submissionId = text(body.submission_id, 36, true).toLowerCase();
   if (!UUID.test(submissionId)) throw new Error('invalid');
@@ -61,15 +90,25 @@ function parseInput(body, origin) {
   if (!PROPERTIES.has(property) || !DISTANCES.has(distance)) throw new Error('invalid');
   const page = new URL(text(body.page, 300, true));
   if (page.origin !== origin || page.pathname !== '/wallbox/' || page.search || page.hash || page.username || page.password) throw new Error('invalid');
-  const referrer = text(body.referrer_origin, 255);
-  if (referrer) {
-    const parsed = new URL(referrer);
-    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== referrer || parsed.username || parsed.password) throw new Error('invalid');
+  const legacyReferrer = text(body.referrer_origin, 255);
+  if (legacyReferrer) {
+    const parsed = new URL(legacyReferrer);
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== legacyReferrer || parsed.username || parsed.password) throw new Error('invalid');
   }
-  const utm = attribution(body.utm, UTM_KEYS, 120);
-  const clickIds = attribution(body.click_ids, CLICK_KEYS, 512);
+  // The limited mode can retain only a known campaign code. Rich attribution
+  // requires explicit consent and is disabled even if both server flags are set.
+  const limited = env.WALLBOX_CAMPAIGN_LABEL_ENABLED === 'true';
+  const campaignCode = limited && wallboxCampaignLabel(body.campaign_code) ? body.campaign_code : '';
+  const allowed = !limited && env.WALLBOX_ATTRIBUTION_ENABLED === 'true' && body.attribution_consent === true;
+  const referrer = allowed ? legacyReferrer : '';
+  const utm = allowed ? attribution(body.utm, UTM_KEYS, 120) : {};
+  const clickIds = allowed ? attribution(body.click_ids, CLICK_KEYS, 512) : {};
+  const legacyUtm = attribution(body.utm, UTM_KEYS, 120, true);
+  const legacyClickIds = attribution(body.click_ids, CLICK_KEYS, 512, true);
+  const landingPage = allowed ? safeLanding(body.landing_page, origin) : '';
+  const entryReferrer = allowed ? safeReferrer(body.entry_referrer_origin) : '';
   const token = text(body.turnstile_token, 2048, true);
-  return { submissionId, name, city, phone, vehicle, property, distance, page: page.origin + page.pathname, referrer, utm, clickIds, token };
+  return { submissionId, name, city, phone, vehicle, property, distance, page: page.origin + page.pathname, referrer, utm, campaignCode, clickIds, legacyReferrer, legacyUtm, legacyClickIds, landingPage, entryReferrer, token };
 }
 
 async function hmac(secret, value) {
@@ -126,27 +165,45 @@ export async function onRequestPost(context) {
     if (length > MAX_BODY) return reply(413, { ok: false, error: 'invalid' });
     const raw = await readBody(request);
     if (raw === null) return reply(413, { ok: false, error: 'invalid' });
-    let input;
-    try { input = parseInput(JSON.parse(raw), url.origin); } catch { return reply(400, { ok: false, error: 'invalid' }); }
+    let input, body;
+    try { body = JSON.parse(raw); input = parseInput(body, url.origin, env); } catch { return reply(400, { ok: false, error: 'invalid' }); }
     const values = [input.name, input.phone, input.vehicle, input.property, input.distance, input.page, input.referrer, input.utm, input.clickIds];
     // Preserva o hash de solicitações feitas antes de existir o campo cidade.
     if (input.city) values.push(input.city);
     const payload = JSON.stringify(values);
-    const fingerprint = await hmac(env.RATE_LIMIT_SECRET, `wallbox-lead:${payload}`);
+    const previousFingerprint = await hmac(env.RATE_LIMIT_SECRET, `wallbox-lead:${payload}`);
+    // A escolha de privacidade e a navegação podem mudar numa retentativa.
+    // Deduplicar pelo conteúdo comercial; não substituir a origem já gravada.
+    const commercial = [input.name,input.phone,input.vehicle,input.property,input.distance,input.page,input.city];
+    const fingerprint = await hmac(env.RATE_LIMIT_SECRET, `wallbox-lead-v2:${JSON.stringify(commercial)}`);
+    // An open pre-deployment page may retry an existing request that previously
+    // discarded a UTM with spaces. Keep its original fingerprint compatible.
+    let legacyFingerprint = '';
+    if (!Object.hasOwn(body, 'landing_page') && !Object.hasOwn(body, 'entry_referrer_origin')) {
+      const oldValues = [input.name, input.phone, input.vehicle, input.property, input.distance, input.page, input.legacyReferrer, input.legacyUtm, input.legacyClickIds];
+      if (input.city) oldValues.push(input.city);
+      legacyFingerprint = await hmac(env.RATE_LIMIT_SECRET, `wallbox-lead:${JSON.stringify(oldValues)}`);
+    }
     // Verify each attempt, including retries: a previously consumed Turnstile
     // token must never be accepted simply because the lead already exists.
     if (!await verifyTurnstile(env, input, url.hostname, ip)) return reply(403, { ok: false, error: 'verification_failed' });
     const existing = await env.WALLBOX_LEADS_DB.prepare('SELECT id, payload_hash FROM wallbox_leads WHERE id = ?').bind(input.submissionId).first();
     if (existing) {
-      if (existing.payload_hash !== fingerprint) return reply(409, { ok: false, error: 'duplicate_conflict' });
+      if (![fingerprint,previousFingerprint,legacyFingerprint].filter(Boolean).includes(existing.payload_hash)) return reply(409, { ok: false, error: 'duplicate_conflict' });
       return reply(200, { ok: true, lead_id: existing.id, duplicate: true });
     }
-    const created = await env.WALLBOX_LEADS_DB.prepare('INSERT INTO wallbox_leads (id, created_at, name, whatsapp, vehicle, property, distance, source_page, referrer_origin, utm_json, click_ids_json, payload_hash, city) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING id').bind(input.submissionId, new Date().toISOString(), input.name, input.phone, input.vehicle || null, input.property || null, input.distance || null, input.page, input.referrer || null, JSON.stringify(input.utm), JSON.stringify(input.clickIds), fingerprint, input.city || null).first();
+    const createdAt = new Date().toISOString();
+    const storedUtm = input.campaignCode ? { campaign_code: input.campaignCode } : input.utm;
+    const insert = env.WALLBOX_LEADS_DB.prepare('INSERT INTO wallbox_leads (id, created_at, name, whatsapp, vehicle, property, distance, source_page, referrer_origin, utm_json, click_ids_json, payload_hash, city, landing_page, entry_referrer_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING id').bind(input.submissionId, createdAt, input.name, input.phone, input.vehicle || null, input.property || null, input.distance || null, input.page, input.referrer || null, JSON.stringify(storedUtm), JSON.stringify(input.clickIds), fingerprint, input.city || null, input.landingPage || null, input.entryReferrer || null);
+    const queued=outboxEnabled(env);
+    const created=queued ? (await env.WALLBOX_LEADS_DB.batch([insert,queueStatement(env.WALLBOX_LEADS_DB,input.submissionId,createdAt)]))[0].results[0] : await insert.first();
     if (created) {
       // Salvar o lead é a prioridade; alertas nunca devem impedir a confirmação.
       // Não enviar em repetições do mesmo UUID e não registrar PII nos logs.
-      if (env.RESEND_API_KEY && env.WALLBOX_ALERT_EMAIL && context.waitUntil) {
-        context.waitUntil(notifyWallboxLead(env, input).catch(() => {
+      if (queued && context.waitUntil) {
+        context.waitUntil(processNotification(env,input.submissionId).catch(()=>console.error('wallbox_outbox_dispatch_failed')));
+      } else if (!queued && env.RESEND_API_KEY && env.WALLBOX_ALERT_EMAIL && context.waitUntil) {
+        context.waitUntil(notifyWallboxLead(env, { ...input, utm: storedUtm, createdAt }).catch(() => {
           console.error('wallbox_notification_failed');
         }));
       }
@@ -158,7 +215,7 @@ export async function onRequestPost(context) {
       return reply(201, { ok: true, lead_id: created.id, duplicate: false });
     }
     const afterRace = await env.WALLBOX_LEADS_DB.prepare('SELECT id, payload_hash FROM wallbox_leads WHERE id = ?').bind(input.submissionId).first();
-    if (afterRace?.payload_hash === fingerprint) return reply(200, { ok: true, lead_id: afterRace.id, duplicate: true });
+    if (afterRace && [fingerprint,previousFingerprint,legacyFingerprint].filter(Boolean).includes(afterRace.payload_hash)) return reply(200, { ok: true, lead_id: afterRace.id, duplicate: true });
     return reply(409, { ok: false, error: 'duplicate_conflict' });
   } catch {
     return reply(503, { ok: false, error: 'unavailable' });
