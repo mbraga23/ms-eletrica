@@ -23,6 +23,10 @@
       if(d.dataset.servico===servico)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current');
     }
     for(const f of fichas)f.classList.toggle('ligada',f.dataset.servico===servico);
+    // O traço de energia da ficha nasce embaixo do disjuntor ligado.
+    const d=disjuntores.find(x=>x.dataset.servico===servico),base=doc.querySelector('.fichas');
+    const a=d.getBoundingClientRect(),b=base.getBoundingClientRect();
+    base.style.setProperty('--origem',(a.left+a.width/2-b.left)+'px');
   }
   for(const d of disjuntores)d.addEventListener('click',e=>{
     e.preventDefault();
