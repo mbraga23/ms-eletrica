@@ -1,6 +1,12 @@
 # Publicação do site — MS Elétrica & Tech
 
-## Estado em 28/10/2026
+## Atualização em 24/12/2026
+
+- De 22/11 a 23/12, a produção foi publicada direto no Cloudflare Pages, sem passar pelo GitHub. A publicação automática da `main` em produção está **desligada**; branches ainda geram prévia.
+- Os arquivos públicos da implantação `741b9f28` (23/12) foram recuperados para este repositório e conferidos por hash.
+- **Pendente antes de publicar a partir daqui:** as funções em `functions/` são de 12/11. A versão em produção também registra o rótulo de campanha (`campaign_code`, variável `WALLBOX_CAMPAIGN_LABEL_ENABLED`), e esse código ainda não foi localizado. Publicar com as funções deste repositório remove esse registro. Testar o envio do formulário antes de qualquer publicação.
+
+## Estado registrado em 28/10/2026
 
 O site oficial está em **Cloudflare Pages**, no projeto `ms-eletrica`. O endereço temporário é <https://ms-eletrica.pages.dev>. O GitHub continua armazenando o código em `mbraga23/ms-eletrica`; os deploys automáticos da branch `main` estão habilitados.
 
