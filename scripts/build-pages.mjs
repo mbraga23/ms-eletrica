@@ -11,12 +11,13 @@ const files = [
   'contato/index.html', 'iluminacao/index.html', 'wallbox/index.html', 'privacidade/index.html',
   'cartao/contato.vcf', 'js/lead-attribution.js', 'js/lead-consent.js',
   'js/privacy-config.js', 'js/google-measurement.js', 'js/wallbox-campaign-label.js', 'css/privacy.css',
+  'css/site.css', 'js/site.js', 'fonts/OFL.txt',
 ];
 
-for (const directory of ['img', 'cartao/assets']) {
+for (const directory of ['img', 'cartao/assets', 'fonts']) {
   const entries = await readdir(join(root, directory), { withFileTypes: true });
   for (const entry of entries) {
-    if (entry.isFile() && /\.(?:avif|gif|jpe?g|png|webp)$/i.test(entry.name)) {
+    if (entry.isFile() && /\.(?:avif|gif|jpe?g|png|webp|woff2)$/i.test(entry.name)) {
       files.push(directory + '/' + entry.name);
     }
   }

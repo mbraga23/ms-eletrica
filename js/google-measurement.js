@@ -17,7 +17,9 @@
   let choice = savedChoice();
   const configured = new Set();
   let started = false;
-  const canTrack = kind => !settings && (choice === null || choice[kind] === true);
+  // As prévias em *.pages.dev não entram nos números do site oficial.
+  const preview = /\.pages\.dev$/.test(window.location.hostname);
+  const canTrack = kind => !settings && !preview && (choice === null || choice[kind] === true);
 
   function enqueue() {
     (window.dataLayer ||= []).push(arguments);

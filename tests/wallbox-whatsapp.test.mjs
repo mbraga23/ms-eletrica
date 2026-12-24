@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const pages={'index.html':8,'wallbox/index.html':7,'automacao/index.html':7,'cftv/index.html':6,'contato/index.html':3,'iluminacao/index.html':5,'cartao/index.html':1};
+const pages={'index.html':15,'wallbox/index.html':7,'automacao/index.html':7,'cftv/index.html':6,'contato/index.html':3,'iluminacao/index.html':5,'cartao/index.html':1};
 for(const [page,count] of Object.entries(pages))test('WhatsApp mantém destinos e eventos: '+page,()=>{
  const html=readFileSync(new URL('../'+page,import.meta.url),'utf8');
  const links=[...html.matchAll(/<a\b([^>]+)>/gi)].map(m=>Object.fromEntries([...m[1].matchAll(/([\w:-]+)="([^"]*)"/g)].map(x=>[x[1],x[2]]))).filter(a=>a.href?.includes('wa.me/')).map(attrs=>({attrs,dataset:Object.fromEntries(Object.entries(attrs).filter(([k])=>k.startsWith('data-')).map(([k,v])=>[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),v])),handlers:[],addEventListener(type,fn){if(type==='click')this.handlers.push(fn);}}));
