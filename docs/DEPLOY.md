@@ -1,12 +1,12 @@
 # Publicação do site — MS Elétrica & Tech
 
-## Situação em 24/12/2026 (vale sobre os trechos mais antigos)
+## Situação em 25/12/2026 (vale sobre os trechos mais antigos)
 
 - A publicação automática da `main` em produção está **desligada** no Cloudflare Pages. Desde 22/11 a produção é publicada por upload direto.
-- No ar: implantação `741b9f28`, de 23/12, commit local `7479e63`. Este branch contém o mesmo código, inclusive as funções do formulário. Os relatórios internos da raiz ficaram de fora, porque o repositório é público.
-- Em 24/12 às 11:40 a implantação `f171d24d` corrigiu só a formação em `/iluminacao/`. É a versão no ar.
-- O branch `claude/visual-novo` traz o visual novo (`css/site.css`, `js/site.js`, `fonts/`). Prévia: <https://claude-visual-novo.ms-eletrica.pages.dev>. As prévias não enviam dados ao Google.
-- Publicar somente com autorização do Marcelo, depois da prévia. Usar `node scripts/build-pages.mjs` e enviar apenas `dist/` com as funções.
+- **No ar: implantação `a7c23835`, de 25/12 às 07:40, commit `345d5a5` do branch `claude/visual-novo`** (visual novo). Os 45 arquivos públicos foram conferidos por hash no domínio oficial.
+- Para voltar atrás: `f171d24d` (24/12, visual antigo com a formação corrigida em `/iluminacao/`) ou `741b9f28` (23/12, commit local `7479e63`). Os relatórios internos ficaram fora do repositório, porque ele é público.
+- O visual novo usa `css/site.css`, `js/site.js` e `fonts/`. Prévia: <https://claude-visual-novo.ms-eletrica.pages.dev>. As prévias não enviam dados ao Google.
+- Publicar somente com autorização do Marcelo, depois da prévia. Usar `node scripts/build-pages.mjs` e enviar apenas `dist/` com o `_worker.js` das funções (sem ele o formulário de wallbox para).
 
 ## Configuração preparada na branch de correção
 
