@@ -4,6 +4,8 @@
 
 - A publicação automática da `main` em produção está **desligada** no Cloudflare Pages. Desde 22/11 a produção é publicada por upload direto.
 - No ar: implantação `741b9f28`, de 23/12, commit local `7479e63`. Este branch contém o mesmo código, inclusive as funções do formulário. Os relatórios internos da raiz ficaram de fora, porque o repositório é público.
+- Em 24/12 às 11:40 a implantação `f171d24d` corrigiu só a formação em `/iluminacao/`. É a versão no ar.
+- O branch `claude/visual-novo` traz o visual novo (`css/site.css`, `js/site.js`, `fonts/`). Prévia: <https://claude-visual-novo.ms-eletrica.pages.dev>. As prévias não enviam dados ao Google.
 - Publicar somente com autorização do Marcelo, depois da prévia. Usar `node scripts/build-pages.mjs` e enviar apenas `dist/` com as funções.
 
 ## Configuração preparada na branch de correção

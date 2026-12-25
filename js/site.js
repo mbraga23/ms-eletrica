@@ -1,4 +1,4 @@
-/* Menu, quadro de serviços e botão fixo da página inicial. Não mexe na medição. */
+/* Menu, quadro de serviços, demonstrações e botão fixo. Não mexe na medição nem no formulário. */
 (function(){
   'use strict';
   const doc=document;
@@ -42,16 +42,41 @@
     doc.getElementById('servicos').scrollIntoView();
     return true;
   }
-  if(!peloEndereco())ligar(disjuntores[0].dataset.servico);
-  window.addEventListener('hashchange',peloEndereco);
+  if(disjuntores.length){
+    if(!peloEndereco())ligar(disjuntores[0].dataset.servico);
+    window.addEventListener('hashchange',peloEndereco);
+  }
+
+  // Iluminação: apaga e acende a foto.
+  const chave=doc.querySelector('.chave');
+  if(chave)chave.addEventListener('click',()=>{
+    const apagada=chave.closest('.luz').classList.toggle('apagada');
+    chave.querySelector('span').textContent=apagada?'Acender a luz':'Apagar a luz';
+  });
+
+  // Automação: rotinas de demonstração, sem ligação com aparelhos reais.
+  const cenas={
+    chegada:{sala:['ligado','Acesa'],corredor:['ligado','Acende com você'],tv:['','Desligados'],cameras:['','Sem avisos']},
+    filme:{sala:['fraco','Luz baixa'],corredor:['fraco','Só com movimento'],tv:['ligado','Ligados'],cameras:['ligado','Ativas']},
+    saida:{sala:['','Apagada'],corredor:['','Apagado'],tv:['','Desligados'],cameras:['ligado','Avisam no celular']},
+    noite:{sala:['','Apagada'],corredor:['fraco','Luz fraca se levantar'],tv:['','Desligados'],cameras:['ligado','Ativas']}
+  };
+  const botoes=[...doc.querySelectorAll('[data-cena]')];
+  for(const b of botoes)b.addEventListener('click',()=>{
+    for(const x of botoes)x.setAttribute('aria-pressed',String(x===b));
+    for(const [nome,[estado,texto]] of Object.entries(cenas[b.dataset.cena])){
+      const li=doc.querySelector('[data-aparelho="'+nome+'"]');
+      li.className=estado;li.querySelector('span').textContent=texto;
+    }
+  });
 
   const flutua=doc.querySelector('.zap-flutua');
-  if('IntersectionObserver' in window){
+  if(flutua&&'IntersectionObserver' in window){
     const visiveis=new Set();
     const vigia=new IntersectionObserver(itens=>{
       for(const i of itens){if(i.isIntersecting)visiveis.add(i.target);else visiveis.delete(i.target);}
       flutua.classList.toggle('guardado',visiveis.size>0);
     });
-    doc.querySelectorAll('main .zap, .quadro').forEach(z=>vigia.observe(z));
+    doc.querySelectorAll('main .zap, .quadro, .lead-panel').forEach(z=>vigia.observe(z));
   }
 })();
